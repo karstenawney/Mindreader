@@ -85,7 +85,7 @@
     },
     {
         "name": "Bilbo Baggins",
-        "_n": 4,
+        "_n": 5,
         "Do they use magic?": 0.25,
         "Are they a dragon?": 0.0,
         "Are they from Lord of the Rings?": 1.0,
@@ -105,7 +105,7 @@
     },
     {
         "name": "Sunny",
-        "_n": 6,
+        "_n": 7,
         "Are they from Lord of the Rings?": 0.0,
         "Do they use magic?": 0.0,
         "Are they a dragon?": 1.0,
@@ -119,7 +119,11 @@
         "Do they have red hair?": 0.0,
         "Are they a queen?": 0.0,
         "Are they a rainwing?": 0.0,
-        "Are they a mudwing?": 0.0
+        "Are they a mudwing?": 0.0,
+        "Are their scales golden?": 1.0,
+        "Are they a human?": 0.0,
+        "Are they alive?": 1.0,
+        "Do they have blue scales?": 0.0
     },
     {
         "name": "Aragorn",
@@ -218,5 +222,12 @@
         "Are they alive?": 1.0,
         "Are they a pacifist?": 0.0,
         "Are they a nightwing?": 0.0
+    },
+    {
+        "name": "Darth Vader",
+        "_n": 1,
+        "Are they an adult?": 1.0,
+        "Are they from Wings of Fire?": 0.0,
+        "Are they from Star Wars?": 1.0
     }
 ]

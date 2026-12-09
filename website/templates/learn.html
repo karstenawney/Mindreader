@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Mindreader — Teach me{% endblock %}
+{% block content %}
+<section class="card learn-card">
+    <p class="eyebrow">HELP ME LEARN</p>
+    <h1>Who were you thinking of?</h1>
+    {% if guess %}
+        <p class="lead">I guessed <strong>{{ guess }}</strong>. Let's make sure I can tell your character apart next time.</p>
+    {% else %}
+        <p class="lead">I don't know enough characters yet. Add yours and I'll remember it for next time.</p>
+    {% endif %}
+    <form method="post" action="{{ url_for('learn') }}">
+        <label class="field-label" for="character-name">Character name</label>
+        <input class="text-field" id="character-name" name="character_name" maxlength="120" value="{{ character_name }}" autocomplete="off" required>
+        {% if guess %}
+            <label class="field-label" for="question">What can I ask to tell them apart?</label>
+            <p class="field-hint">Write a question answered “yes” for your character and “no” for {{ guess }}. This is optional.</p>
+            <input class="text-field" id="question" name="question" maxlength="240" placeholder="For example: Are they a wizard?">
+        {% endif %}
+        <button class="button button-primary button-wide" type="submit">Teach Mindreader</button>
+    </form>
+    <a class="text-link" href="{{ url_for('intro') }}">Cancel and go back</a>
+</section>
+{% endblock %}

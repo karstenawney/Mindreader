@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Mindreader — Question{% endblock %}
+{% block content %}
+<section class="card game-card">
+    <p class="eyebrow">LET'S NARROW IT DOWN</p>
+    <h1>Answer this question</h1>
+    <form method="post" action="{{ url_for('home') }}">
+        <fieldset class="answer-options">
+            <legend>{{ question }}</legend>
+            <label class="choice"><input type="radio" name="user_answer" value="yes" required><span>Yes</span></label>
+            <label class="choice"><input type="radio" name="user_answer" value="no"><span>No</span></label>
+            <label class="choice"><input type="radio" name="user_answer" value="idk"><span>I don't know</span></label>
+        </fieldset>
+        <button class="button button-primary button-wide" type="submit">Next question <span aria-hidden="true">→</span></button>
+    </form>
+</section>
+{% endblock %}

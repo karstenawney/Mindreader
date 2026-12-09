@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Mindreader — My guess{% endblock %}
+{% block content %}
+<section class="card guess-card">
+    <p class="eyebrow">I'VE MADE UP MY MIND</p>
+    <h1>Are you thinking of…</h1>
+    <p class="guess-name">{{ guess }}</p>
+    <p class="confidence">I'm {{ (confidence * 100)|round|int }}% confident.</p>
+    <form class="guess-actions" method="post" action="{{ url_for('guess') }}">
+        <button class="button button-primary" type="submit" name="user_answer" value="yes">Yes, that's right</button>
+        <button class="button button-secondary" type="submit" name="user_answer" value="no">No, try again</button>
+    </form>
+</section>
+{% endblock %}

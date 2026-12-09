@@ -1,0 +1,21 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Mindreader</title>
+</head>
+<body>
+    <h1>Mindreader</h1>
+
+    {% if motd %}
+        <h2>{{ motd }}</h2>
+    {% endif %}
+
+    <form method="POST" action="/">
+        <label>Enter the message of the day:</label>
+        <input type="text" name="motd" required>
+        <button type="submit">Submit</button>
+    </form>
+</body>
+</html>
+

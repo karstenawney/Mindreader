@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Mindreader — Think of someone{% endblock %}
+{% block content %}
+<section class="card hero">
+    <p class="eyebrow">YOUR THOUGHTS, MY NEXT GUESS</p>
+    <h1>Think of a character.<br><span>I'll try to read your mind.</span></h1>
+    <p class="lead">Pick anyone real or fictional. Answer a few questions, and if I miss, teach me who it was so I can do better next time.</p>
+    <a class="button button-primary" href="{{ url_for('home', new=1) }}">Start a game <span aria-hidden="true">→</span></a>
+    <div class="stats" aria-label="Mindreader database">
+        <div><strong>{{ character_count }}</strong><span>characters known</span></div>
+        <div><strong>{{ question_count }}</strong><span>questions to ask</span></div>
+    </div>
+</section>
+{% endblock %}
