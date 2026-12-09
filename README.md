@@ -11,22 +11,21 @@ Key Variables
 N: Total number of characters
 Q: Total number of unique questions
 L: Average number of questions per character
-K: Maximum questions asked in a single game session (15 or Q, whichever is less)
 T: Average question length
 
 Game Initialization
 O(N(L + Q))
 
 Game Loop
-O(KN(Q + K))
+O(NQ)
 
 Post Game (Learning Phase)
-O(NK + N log N + QT)
+O(N + N log N + QT)
 
 
 
 Total Complexity
-O(N(L + Q + K(Q + K) + K) + N log N + QT)
+O(N(L + Q) + N log N + QT)
 
 Dominant Total Complexity
 O(NQ)
