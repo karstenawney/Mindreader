@@ -1,7 +1,12 @@
+import argparse
 import json
+import math
 import os
 import shutil
 import difflib
+import tempfile
+import fcntl
+from contextlib import contextmanager
 from pathlib import Path
 
 DB_FILE = str(Path(__file__).resolve().parent) + "/akinator_prob_db.json"
@@ -12,8 +17,8 @@ META_KEYS = {"name", "_n"}
 
 # Safety limits to guard against maliciously crafted / bloated database files
 MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024  # 20 MB
-MAX_NAME_LEN = 100
-MAX_QUESTION_LEN = 200
+MAX_NAME_LEN = 120
+MAX_QUESTION_LEN = 240
 MAX_QUESTIONS_PER_CHARACTER = 500
 LARGE_DB_WARNING_THRESHOLD = 2000  # dedup is O(n^2); warn above this size
 
@@ -30,6 +35,15 @@ def sanitize_text(value, max_len):
     if not cleaned:
         return None
     return cleaned[:max_len]
+
+
+def is_finite_number(value):
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
 
 
 def sanitize_character(entry, index):
@@ -51,12 +65,16 @@ def sanitize_character(entry, index):
     clean = {"name": name}
 
     n_val = entry.get("_n", 1)
-    if not isinstance(n_val, (int, float)) or isinstance(n_val, bool) or n_val <= 0:
+    if (
+        not is_finite_number(n_val)
+        or n_val <= 0
+    ):
         n_val = 1
     clean["_n"] = n_val
 
     dropped_fields = 0
     kept = 0
+    question_counts = {}
     for key, val in entry.items():
         if key in META_KEYS:
             continue
@@ -68,14 +86,28 @@ def sanitize_character(entry, index):
         if not q:
             dropped_fields += 1
             continue
+        q = q[0].upper() + q[1:]
         if not q.endswith("?"):
             q += "?"
 
-        if not isinstance(val, (int, float)) or isinstance(val, bool):
+        if (
+            not is_finite_number(val)
+        ):
             dropped_fields += 1
             continue
 
-        clean[q] = max(0.0, min(1.0, float(val)))
+        value = max(0.0, min(1.0, float(val)))
+        canonical_q = next(
+            (existing for existing in question_counts if existing.casefold() == q.casefold()),
+            q,
+        )
+        if canonical_q in clean:
+            count = question_counts[canonical_q]
+            clean[canonical_q] = (clean[canonical_q] * count + value) / (count + 1)
+            question_counts[canonical_q] = count + 1
+        else:
+            clean[canonical_q] = value
+            question_counts[canonical_q] = 1
         kept += 1
 
     if dropped_fields:
@@ -134,20 +166,45 @@ def load_database():
     return cleaned
 
 
-def save_database(db):
-    """Backs up the existing file (if any), then saves the cleaned database."""
-    try:
-        if os.path.exists(DB_FILE):
-            shutil.copy2(DB_FILE, BACKUP_FILE)
-    except OSError as e:
-        print(f"Warning: could not create backup ({e}). Proceeding without one.")
+@contextmanager
+def database_lock():
+    lock_path = Path(f"{DB_FILE}.lock")
+    with lock_path.open("a", encoding="utf-8") as lock_file:
+        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
 
-    try:
-        with open(DB_FILE, "w", encoding="utf-8") as f:
-            json.dump(db, f, indent=4)
-    except OSError as e:
-        print(f"Error: failed to save database: {e}")
-        return
+
+def save_database(db):
+    """Atomically save after making a backup of the current file."""
+    database_path = Path(DB_FILE)
+    backup_path = Path(BACKUP_FILE)
+    temporary_path = None
+    backup_temporary_path = None
+    with database_lock():
+        try:
+            if database_path.exists():
+                with tempfile.NamedTemporaryFile(
+                    "wb", dir=backup_path.parent, delete=False
+                ) as backup_file:
+                    backup_temporary_path = backup_file.name
+                    with database_path.open("rb") as source:
+                        shutil.copyfileobj(source, backup_file)
+                os.replace(backup_temporary_path, backup_path)
+
+            with tempfile.NamedTemporaryFile(
+                "w", encoding="utf-8", dir=database_path.parent, delete=False
+            ) as database_file:
+                temporary_path = database_file.name
+                json.dump(db, database_file, indent=4, ensure_ascii=False)
+                database_file.write("\n")
+            os.replace(temporary_path, database_path)
+        finally:
+            for path in (temporary_path, backup_temporary_path):
+                if path and os.path.exists(path):
+                    os.unlink(path)
     print(f"Database successfully updated and saved! (backup at '{BACKUP_FILE}')")
 
 
@@ -191,7 +248,7 @@ def merge_profiles(char1, char2):
     n2 = char2.get("_n", 1)
     merged["_n"] = n1 + n2
 
-    all_qs = (set(char1.keys()) | set(char2.keys())) - META_KEYS
+    all_qs = sorted((set(char1.keys()) | set(char2.keys())) - META_KEYS)
 
     for q in all_qs:
         if q in char1 and q in char2:
@@ -202,6 +259,79 @@ def merge_profiles(char1, char2):
             merged[q] = char2[q]
 
     return merged
+
+
+def run_admin_inspect():
+    db = load_database()
+    if db is None:
+        return
+
+    questions = sorted({q for character in db for q in character if q not in META_KEYS})
+    duplicate_names = {}
+    for character in db:
+        duplicate_names.setdefault(character["name"].casefold(), []).append(
+            character["name"]
+        )
+    duplicate_names = [
+        names for names in duplicate_names.values() if len(names) > 1
+    ]
+    without_traits = sum(
+        not any(key not in META_KEYS for key in character) for character in db
+    )
+
+    print("Database inspection")
+    print(f"  Characters: {len(db)}")
+    print(f"  Unique questions: {len(questions)}")
+    print(f"  Characters without answers: {without_traits}")
+    print(f"  Duplicate names (case-insensitive): {len(duplicate_names)}")
+    if duplicate_names:
+        for names in duplicate_names:
+            print("    " + " / ".join(names))
+
+    coverage = sorted(
+        (
+            sum(question in character for character in db),
+            question,
+        )
+        for question in questions
+    )
+    if coverage:
+        print("  Least-covered questions:")
+        for count, question in coverage[:15]:
+            print(f"    {count:>5}/{len(db)}  {question}")
+
+
+def run_admin_clean(apply_changes=False):
+    db = load_database()
+    if db is None:
+        return
+    try:
+        with open(DB_FILE, "r", encoding="utf-8") as database_file:
+            raw_db = json.load(database_file)
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"Error: could not compare the source database: {exc}")
+        return
+
+    duplicate_names = {}
+    for character in db:
+        duplicate_names.setdefault(character["name"].casefold(), []).append(
+            character["name"]
+        )
+    repeated = [names for names in duplicate_names.values() if len(names) > 1]
+    changed = db != raw_db
+    print(f"Cleaned profile count: {len(db)} (source records: {len(raw_db)})")
+    print(f"Profiles needing normalization or removal: {'yes' if changed else 'no'}")
+    if repeated:
+        print("Duplicate names were left untouched for review:")
+        for names in repeated:
+            print("  " + " / ".join(names))
+    if not changed:
+        print("No changes needed.")
+        return
+    if not apply_changes:
+        print("Dry run only. Re-run with --clean --apply to save these changes.")
+        return
+    save_database(db)
 
 
 def run_admin_dedup():
@@ -257,12 +387,49 @@ def run_admin_dedup():
         print("\nNo duplicates merged.")
 
 
+def main():
+    parser = argparse.ArgumentParser(
+        description="Inspect, sanitize, or interactively deduplicate character data."
+    )
+    actions = parser.add_mutually_exclusive_group()
+    actions.add_argument(
+        "--inspect", action="store_true", help="show database size, coverage, and duplicate names"
+    )
+    actions.add_argument(
+        "--clean", action="store_true", help="preview sanitized data (does not write by default)"
+    )
+    actions.add_argument(
+        "--deduplicate", action="store_true", help="interactively review similar character profiles"
+    )
+    parser.add_argument(
+        "--apply",
+        action="store_true",
+        help="write the sanitized database when used with --clean",
+    )
+    parser.add_argument(
+        "--database",
+        type=Path,
+        help="inspect and maintain a database file other than akinator_prob_db.json",
+    )
+    args = parser.parse_args()
+
+    if args.apply and not args.clean:
+        parser.error("--apply can only be used with --clean")
+    if args.database:
+        global DB_FILE, BACKUP_FILE
+        DB_FILE = str(args.database.resolve())
+        BACKUP_FILE = str(args.database.with_name(f"{args.database.stem}.backup.json").resolve())
+
+    if args.inspect:
+        run_admin_inspect()
+    elif args.clean:
+        run_admin_clean(apply_changes=args.apply)
+    else:
+        run_admin_dedup()
+
+
 if __name__ == "__main__":
     try:
-        run_admin_dedup()
+        main()
     except KeyboardInterrupt:
-        print("\nInterrupted. No changes were saved beyond the last successful merge.")
-    except Exception as e:
-        # Fail safe rather than crashing with a raw traceback on unexpected/
-        # maliciously-crafted input.
-        print(f"\nUnexpected error: {e}. Aborting without further changes.")
+        print("\nInterrupted. No further changes were saved.")

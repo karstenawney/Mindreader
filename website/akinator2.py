@@ -4,9 +4,16 @@ import random
 import math
 from pathlib import Path
 import tempfile
+import time
+import fcntl
+from copy import deepcopy
+from contextlib import contextmanager
 
 # File name for persistent storage
 DB_FILE = str(Path(__file__).resolve().parent.parent / "akinator_prob_db.json")
+BACKUP_FILE = str(Path(DB_FILE).with_name("akinator_prob_db.backup.json"))
+STATS_FILE = str(Path(DB_FILE).with_name("stats.txt"))
+BACKUP_INTERVAL_SECONDS = 24 * 60 * 60
 
 # Internal bookkeeping keys that are NOT questions (excluded from question extraction)
 META_KEYS = {"name", "_n"}
@@ -36,17 +43,69 @@ DEFAULT_DATA = [
     }
 ]
 
+@contextmanager
+def _file_lock(path):
+    """Coordinate writers across threads and worker processes on Unix."""
+    lock_path = Path(f"{path}.lock")
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with lock_path.open("a", encoding="utf-8") as lock_file:
+        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+
+
+def _backup_database_if_due_locked(now=None):
+    database_path = Path(DB_FILE)
+    backup_path = Path(BACKUP_FILE)
+    if not database_path.exists():
+        return False
+
+    current_time = time.time() if now is None else now
+    try:
+        last_backup = backup_path.stat().st_mtime
+    except FileNotFoundError:
+        last_backup = 0
+
+    if current_time - last_backup < BACKUP_INTERVAL_SECONDS:
+        return False
+
+    temporary_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            "wb", dir=backup_path.parent, delete=False
+        ) as backup:
+            temporary_path = backup.name
+            with database_path.open("rb") as database:
+                while chunk := database.read(1024 * 1024):
+                    backup.write(chunk)
+        os.replace(temporary_path, backup_path)
+        os.utime(backup_path, (current_time, current_time))
+    finally:
+        if temporary_path and os.path.exists(temporary_path):
+            os.unlink(temporary_path)
+    return True
+
+
+def backup_database_if_due(now=None):
+    """Create an atomic snapshot when the previous backup is at least 24h old."""
+    with _file_lock(DB_FILE):
+        return _backup_database_if_due_locked(now)
+
+
 def load_database():
     """Loads the database from a file or falls back to default data."""
+    backup_database_if_due()
     if os.path.exists(DB_FILE):
         with open(DB_FILE, "r", encoding="utf-8") as f:
             return json.load(f)
     return DEFAULT_DATA
 
-def save_database(db):
-    """Atomically save the active database back to the shared local file."""
+def _save_database_locked(db):
     database_path = Path(DB_FILE)
     temporary_path = None
+    _backup_database_if_due_locked()
     try:
         with tempfile.NamedTemporaryFile(
             "w",
@@ -61,6 +120,62 @@ def save_database(db):
     finally:
         if temporary_path and os.path.exists(temporary_path):
             os.unlink(temporary_path)
+
+
+def save_database(db):
+    """Atomically save the active database back to the shared local file."""
+    with _file_lock(DB_FILE):
+        _save_database_locked(db)
+
+
+def update_database(update):
+    """Apply a read-modify-write operation without losing concurrent updates."""
+    with _file_lock(DB_FILE):
+        database_path = Path(DB_FILE)
+        if database_path.exists():
+            with database_path.open("r", encoding="utf-8") as database_file:
+                db = json.load(database_file)
+        else:
+            db = deepcopy(DEFAULT_DATA)
+        result = update(db)
+        _save_database_locked(db)
+        return result
+
+
+def get_completed_games():
+    """Read the persisted total number of completed web games."""
+    try:
+        with open(STATS_FILE, "r", encoding="utf-8") as stats_file:
+            value = stats_file.read().strip()
+    except FileNotFoundError:
+        return 0
+
+    try:
+        total = int(value)
+    except ValueError as exc:
+        raise ValueError(f"{STATS_FILE} must contain a non-negative integer") from exc
+    if total < 0:
+        raise ValueError(f"{STATS_FILE} must contain a non-negative integer")
+    return total
+
+
+def record_completed_game():
+    """Atomically increment and return the shared completed-game total."""
+    stats_path = Path(STATS_FILE)
+    temporary_path = None
+    with _file_lock(STATS_FILE):
+        total = get_completed_games() + 1
+        try:
+            with tempfile.NamedTemporaryFile(
+                "w", encoding="utf-8", dir=stats_path.parent, delete=False
+            ) as stats_file:
+                temporary_path = stats_file.name
+                stats_file.write(f"{total}\n")
+            os.replace(temporary_path, stats_path)
+        finally:
+            if temporary_path and os.path.exists(temporary_path):
+                os.unlink(temporary_path)
+    return total
 
 def get_all_questions(db):
     """Extracts every unique question text currently present in the database."""

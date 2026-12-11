@@ -1,0 +1,5 @@
+__pycache__/
+*.py[cod]
+*.lock
+stats.txt
+akinator_prob_db.backup.json

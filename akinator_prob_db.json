@@ -1,7 +1,7 @@
 [
     {
         "name": "Harry Potter",
-        "_n": 13,
+        "_n": 14,
         "Are they a human?": 1.0,
         "Do they use magic?": 1.0,
         "Are they a dragon?": 0.0,
@@ -16,7 +16,8 @@
         "Are they alive?": 1.0,
         "Are their scales golden?": 0.0,
         "Do they have blue scales?": 0.0,
-        "Are they a queen?": 0.0
+        "Are they a queen?": 0.0,
+        "Are they a girl?": 0.0
     },
     {
         "name": "Mickey Mouse",
@@ -37,7 +38,7 @@
     },
     {
         "name": "Stonemover",
-        "_n": 7,
+        "_n": 8,
         "Do they use magic?": 1.0,
         "Are they from Lord of the Rings?": 0.0,
         "Are they a dragon?": 1.0,
@@ -47,11 +48,12 @@
         "Are they in a prophecy?": 0.0,
         "Are they a human?": 0.0,
         "Are they from Star Wars?": 0.0,
-        "Are they a rainwing?": 0.0
+        "Are they a rainwing?": 0.0,
+        "Are they an animus?": 0.0
     },
     {
         "name": "Tsunami",
-        "_n": 6,
+        "_n": 7,
         "Do they use magic?": 0.0,
         "Are they from Lord of the Rings?": 0.0,
         "Are they a dragon?": 1.0,
@@ -67,7 +69,8 @@
         "Are they an adult?": 1.0,
         "Are they tall?": 1.0,
         "Are they alive?": 1.0,
-        "Are they a nightwing?": 0.0
+        "Are they a nightwing?": 0.0,
+        "Are they from a movie?": 0.0
     },
     {
         "name": "Ron Weasley",
@@ -85,8 +88,8 @@
     },
     {
         "name": "Bilbo Baggins",
-        "_n": 5,
-        "Do they use magic?": 0.25,
+        "_n": 7,
+        "Do they use magic?": 0.21428571428571427,
         "Are they a dragon?": 0.0,
         "Are they from Lord of the Rings?": 1.0,
         "Are they a human?": 1.0,
@@ -101,7 +104,8 @@
         "Are they a pacifist?": 0.0,
         "Do they have blue scales?": 0.0,
         "Are their scales golden?": 0.0,
-        "Are they in a prophecy?": 0.0
+        "Are they in a prophecy?": 0.0,
+        "Are they an animal?": 0.0
     },
     {
         "name": "Sunny",
@@ -139,13 +143,15 @@
     },
     {
         "name": "Anakin Skywalker",
-        "_n": 1,
-        "Are they from Lord of the Rings?": 0.0,
-        "Are they a human?": 1.0,
-        "Do they use magic?": 1.0,
+        "_n": 2,
         "Are they a dragon?": 0.0,
-        "Are they alive?": 0.0,
-        "Are they from Star Wars?": 1.0
+        "Are they from Wings of Fire?": 0.0,
+        "Are they a human?": 1.0,
+        "Are they an adult?": 1.0,
+        "Are they from Star Wars?": 1.0,
+        "Do they use magic?": 1.0,
+        "Are they from Lord of the Rings?": 0.0,
+        "Are they alive?": 0.0
     },
     {
         "name": "Saphira",
@@ -224,10 +230,65 @@
         "Are they a nightwing?": 0.0
     },
     {
-        "name": "Darth Vader",
+        "name": "Mindreader",
         "_n": 1,
+        "Are they alive?": 1.0,
+        "Are they an adult?": 0.0,
+        "Are they from Wings of Fire?": 1.0,
+        "Are they in a prophecy?": 0.0,
+        "Do they have blue scales?": 0.0,
+        "Do they use magic?": 1.0,
+        "Are they an animus?": 1.0
+    },
+    {
+        "name": "Wolf from The Bad Guys",
+        "_n": 1,
+        "Are they alive?": 1.0,
         "Are they an adult?": 1.0,
         "Are they from Wings of Fire?": 0.0,
-        "Are they from Star Wars?": 1.0
+        "Do they use magic?": 0.0,
+        "Are they an animal?": 1.0
+    },
+    {
+        "name": "Elsa",
+        "_n": 3,
+        "Are their scales golden?": 0.0,
+        "Are they a dragon?": 0.0,
+        "Are they a hobbit?": 0.0,
+        "Are they a human?": 1.0,
+        "Are they a vegetarian?": 0.0,
+        "Are they alive?": 1.0,
+        "Are they an adult?": 1.0,
+        "Are they from Lord of the Rings?": 0.0,
+        "Are they from Star Wars?": 0.0,
+        "Are they from Wings of Fire?": 0.0,
+        "Are they in a prophecy?": 0.0,
+        "Are they tall?": 0.5,
+        "Do they have blue scales?": 0.0,
+        "Do they have red hair?": 0.0,
+        "Do they use magic?": 1.0,
+        "Are they a girl?": 1.0,
+        "Are they an animal?": 0.0
+    },
+    {
+        "name": "Sven",
+        "_n": 3,
+        "Are they a human?": 0.0,
+        "Are they an adult?": 1.0,
+        "Are they from a movie?": 1.0,
+        "Are their scales golden?": 0.0,
+        "Are they a dragon?": 0.0,
+        "Are they a hobbit?": 0.0,
+        "Are they a pacifist?": 0.5,
+        "Are they a vegetarian?": 1.0,
+        "Are they alive?": 1.0,
+        "Are they from Lord of the Rings?": 0.0,
+        "Are they from Star Wars?": 0.0,
+        "Are they from Wings of Fire?": 0.0,
+        "Are they in a prophecy?": 0.0,
+        "Do they have blue scales?": 0.0,
+        "Do they have red hair?": 0.0,
+        "Do they use magic?": 0.0,
+        "Are they an animal?": 1.0
     }
 ]
